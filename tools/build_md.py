@@ -155,8 +155,16 @@ def parse_page(pno, doc):
             and blocks[-1]["kind"] == "p"
             and not blocks[-1]["text"].endswith(tuple(CROSS_STOP))
         )
-        # 上一段未以句末标点收尾时，即使本行缩进也属于同一段（原书版式不严格）
-        if blocks and blocks[-1]["kind"] == "p" and (not indent or prev_open):
+        # 上一段未以句末标点收尾时，即使本行缩进也属于同一段（原书版式不严格）。
+        # 例外：「数字.」编号项一律另起。引导句常以冒号收尾，而冒号不在 CROSS_STOP
+        # 内（那是为跨页续接设的），页内沿用会把「1.」并进引导句，后面的「2.」
+        # 「3.」再被 Markdown 当成有序列表重置编号。见 AGENTS.md 第八节。
+        if (
+            blocks
+            and blocks[-1]["kind"] == "p"
+            and not SUB_RE.match(t)
+            and (not indent or prev_open)
+        ):
             blocks[-1]["text"] += t
         else:
             blocks.append({"kind": "p", "text": t, "page": pno, "indent": indent})
@@ -182,6 +190,10 @@ def build(pages):
                 if prev["kind"] not in ("p", "bq") or first["kind"] not in ("p", "bq"):
                     break
                 if prev["text"].endswith(tuple(CROSS_STOP)):
+                    break
+                # 「数字.」编号项不跨页并入上一段：引导句常以冒号收尾，而冒号不在
+                # CROSS_STOP 内，否则「1.」会被吞进上一页末段。见 AGENTS.md 第八节。
+                if SUB_RE.match(first["text"]):
                     break
                 prev["text"] += first["text"]
                 if first["kind"] == "bq":
