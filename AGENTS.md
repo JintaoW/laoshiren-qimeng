@@ -121,11 +121,15 @@
 - `errata.md` 为唯一底稿，`docs/errata.md` 由 `tools/sync_errata.py` 生成，**不要直接改站点页**。站点页与 PDF 附录的一级标题统一作「附录　整理勘误」，底稿仍用「原书疑误记录」。
 - 章标题以原书目录为准，逐字一致。
 - 页归属：`ch05.md` 只收到印刷第 166 页（该页为章末空页，仅留 `<!-- p166 -->` 标记）；第 167 页是下篇开篇过渡文字，归 `docs/part2/index.md`，**不得再收进第五章**，否则网页与 PDF 都会重复一遍。
+- **站点不挂仓库链接**：`mkdocs.yml` 不得设 `repo_url`、`repo_name`、`edit_uri`。设了页头右上角会出现「源码」图标，一点就到 GitHub 账号（用户 2026-12-02 要求读者看不到仓库地址与个人信息）。交付前验收：
+  `grep -rl "github.com/JintaoW" site/` 须为空；`md-source` 只允许出现在主题自带的 CSS、JS 资源里，页面 HTML 中不得出现该元素。
+- RTD 注入的 `readthedocs-flyout`、`readthedocs-notification`、`readthedocs-search` 由 `docs/stylesheets/extra.css` 隐藏，勿删；删了右下角会冒出浮标遮挡正文。
 
 ## 六、发布
 
 - 版权：用户 2026-12-02 明确「不用考虑版权问题」，授权公开全文。此后以公开仓库 + Read the Docs 社区版发布。
 - 仓库：GitHub `JintaoW/laoshiren-qimeng`（public），主分支 `main`，只推本地提交，不做 PR 流程。
+- **读者可见面**：正文、页脚、PDF 属性一律不写仓库地址、GitHub 用户名与真实姓名。页脚现有唯一的 github 链接是「Made with Material for MkDocs」，指向主题官网，可留。已知的平台级暴露有三处——RTD 项目页 `readthedocs.org/projects/laoshiren-qimeng/` 载有仓库地址、仓库本身为 public 可被检索、域名与仓库同名——这是发布方式自带的代价，不视为缺陷；要彻底切断须改仓库名或换账号，动手前必须问过用户。
 - 站点：<https://laoshiren-qimeng.readthedocs.io/>，由 RTD 读取根目录 `.readthedocs.yaml`（ubuntu-24.04 + Python 3.13）执行 `mkdocs build`。
 - 入库范围（共 38 个文件，约 4.7 MB）：`docs/`、`tools/`、`mkdocs.yml`、`requirements.txt`、`.readthedocs.yaml`、`.gitignore`、`.gitattributes`、`README.md`、`LICENSE`、`AGENTS.md`、`errata.md`。
 - 不入库：`work/`（原图、OCR、订正表、打印分片，264 MB）、`.venv/`、`site/`、根目录两个 PDF（原书扫描件与 PDF 构建产物），均由 `.gitignore` 挡掉。
