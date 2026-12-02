@@ -1,0 +1,17 @@
+# 《老实人启蒙》站点构建与离线 PDF 生成
+# 需要 Python 3.11 以上（开发环境为 3.13）
+# 重建虚拟环境：
+#   python -m venv .venv
+#   .venv/Scripts/pip install -r requirements.txt      # Windows
+#   .venv/bin/pip install -r requirements.txt          # macOS / Linux
+
+# 站点
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+pymdown-extensions==13.1.2
+
+# 中文搜索分词（mkdocs.yml 的 jieba_dict_user 依赖）
+jieba==0.42.1
+
+# 离线 PDF：合并分段打印结果、写书签与元数据（仅本地生成 PDF 时用到）
+pypdf==7.2.0

@@ -1,0 +1,58 @@
+site_name: 老实人启蒙
+site_description: 薛凯、陆亚《老实人启蒙》全文整理（中国城市出版社，1999）
+site_url: https://laoshiren-qimeng.readthedocs.io/
+repo_url: https://github.com/JintaoW/laoshiren-qimeng
+repo_name: JintaoW/laoshiren-qimeng
+edit_uri: edit/main/docs/
+copyright: 整理成果采用 CC BY-NC-ND 4.0 许可｜原书文字著作权归原权利人所有
+docs_dir: docs
+theme:
+  name: material
+  language: zh
+  palette:
+    scheme: default
+    primary: brown
+    accent: deep orange
+  font: false
+  features:
+    - navigation.top
+    - navigation.sections
+    - navigation.indexes
+    - search.highlight
+    - search.suggest
+    - toc.follow
+markdown_extensions:
+  - attr_list
+  - md_in_html
+  - tables
+  - admonition
+  - pymdownx.details
+  - toc:
+      permalink: true
+      toc_depth: 3
+plugins:
+  - search:
+      lang: [zh]
+      jieba_dict_user: tools/jieba_userdict.txt
+extra_css:
+  - stylesheets/extra.css
+nav:
+  - 首页: index.md
+  - 序言: preface.md
+  - 上篇　理论篇:
+      - part1/index.md
+      - 第一章 老实人的四大心理特征: ch01.md
+      - 第二章 老实人的五大行为表现: ch02.md
+      - 第三章 老实人的三种类型: ch03.md
+      - 第四章 老实人为什么常常吃不开: ch04.md
+      - 第五章 老实人不该放弃的优势: ch05.md
+  - 下篇　应用篇:
+      - part2/index.md
+      - 第六章 怎样理解与领导接近: ch06.md
+      - 第七章 我们是否应该百分之百地说实话: ch07.md
+      - 第八章 怎样理解“拉关系”: ch08.md
+      - 第九章 怎样理解夸奖别人: ch09.md
+      - 第十章 怎样学会强硬: ch10.md
+      - 第十一章 怎样理解掩饰自己: ch11.md
+      - 第十二章 怎样理解表现自己: ch12.md
+  - 附录 整理勘误: errata.md

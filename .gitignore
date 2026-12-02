@@ -1,0 +1,29 @@
+# 虚拟环境
+.venv/
+venv/
+
+# 中间产物：原书页面图（264MB）、OCR 结果、订正表、打印分片
+work/
+
+# MkDocs 构建输出
+site/
+
+# 临时核对目录与截图
+.tmp_probe/
+
+# 根目录的 PDF 不入库：
+#   《老实人启蒙》.pdf          原书扫描件，仅本地留存
+#   老实人启蒙_离线阅读版.pdf   构建产物，发布副本放在 docs/files/ 下
+/*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
