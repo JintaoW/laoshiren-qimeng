@@ -2,7 +2,7 @@ site_name: 老实人启蒙
 site_description: 薛凯、陆亚《老实人启蒙》全文整理（中国城市出版社，1999）
 site_url: https://laoshiren-qimeng.readthedocs.io/
 repo_url: https://github.com/JintaoW/laoshiren-qimeng
-repo_name: JintaoW/laoshiren-qimeng
+repo_name: 源码
 edit_uri: edit/main/docs/
 copyright: 整理成果采用 CC BY-NC-ND 4.0 许可｜原书文字著作权归原权利人所有
 docs_dir: docs
@@ -55,4 +55,4 @@ nav:
       - 第十章 怎样学会强硬: ch10.md
       - 第十一章 怎样理解掩饰自己: ch11.md
       - 第十二章 怎样理解表现自己: ch12.md
-  - 附录 整理勘误: errata.md
+  - 附录　整理勘误: errata.md

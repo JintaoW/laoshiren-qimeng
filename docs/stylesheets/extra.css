@@ -182,3 +182,13 @@
 .md-typeset .admonition.note > .admonition-title::before {
   background-color: #8a6a4f;
 }
+
+/* ===== Read the Docs 注入元素 =====
+   免费版会在右下角放一个版本切换浮标（readthedocs-flyout）和一个通知条。
+   本站只有一个版本，浮标只遮挡正文，隐藏之；RTD 的搜索组件也一并隐藏，
+   避免与 Material 自带搜索抢占快捷键。 */
+readthedocs-flyout,
+readthedocs-notification,
+readthedocs-search {
+  display: none !important;
+}
