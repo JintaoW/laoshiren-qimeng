@@ -124,12 +124,19 @@
 
 ## 六、发布
 
-- 1999 年版权仍在保护期。上线 RTD 等于全网公开全文，**必须由用户明确指令后才可建仓与发布**。
-- 在此之前只做本地构建与本地预览。
+- 版权：用户 2026-12-02 明确「不用考虑版权问题」，授权公开全文。此后以公开仓库 + Read the Docs 社区版发布。
+- 仓库：GitHub `JintaoW/laoshiren-qimeng`（public），主分支 `main`，只推本地提交，不做 PR 流程。
+- 站点：<https://laoshiren-qimeng.readthedocs.io/>，由 RTD 读取根目录 `.readthedocs.yaml`（ubuntu-24.04 + Python 3.13）执行 `mkdocs build`。
+- 入库范围（共 38 个文件，约 4.7 MB）：`docs/`、`tools/`、`mkdocs.yml`、`requirements.txt`、`.readthedocs.yaml`、`.gitignore`、`.gitattributes`、`README.md`、`LICENSE`、`AGENTS.md`、`errata.md`。
+- 不入库：`work/`（原图、OCR、订正表、打印分片，264 MB）、`.venv/`、`site/`、根目录两个 PDF（原书扫描件与 PDF 构建产物），均由 `.gitignore` 挡掉。
+- `docs/files/laoshiren-qimeng-offline.pdf` 是站内下载的离线版副本，**每次重出 PDF 后必须重新复制到该路径并提交**，否则站上供下载的是旧版。
+- 上线前必须做一次「仓库导出试构建」：`git archive HEAD | tar -x -C <空目录>`，在该目录跑 `mkdocs build --strict`。本地能构建不等于 RTD 能构建，缺文件、漏提交只有这一步能查出来。
+- 许可：整理成果 CC BY-NC-ND 4.0；原书文字著作权归原权利人，见 `LICENSE`。
 
 ## 七、依赖与环境
 
 - `requirements.txt` 锁定直接依赖（mkdocs 1.6.1、mkdocs-material 9.8.2、pymdown-extensions 13.1.2、jieba 0.42.1、pypdf 7.2.0），环境为 Python 3.13。重建：`python -m venv .venv` → `pip install -r requirements.txt`。
 - `work/` 只保留可复用的中间物：`pages/`（200 dpi 原图，复核依据，勿删）、`ocr/`（识别 JSON）、`fixes.json`（订正表）、`print_*.html` 与 `_*.pdf`（分段打印物）、`*_draft.md`。核对用截图（`probe_*.png`、`check/`、`front/`、`edgeprof/`、`pdfchk/`）用完即清。
 - Material for MkDocs 9.8 是末版，官方只做关键修复至 2027-05-05。到期后**已装版本仍可照常构建**，只是不再修 bug、不再适配新的 Python。真遇到装不上的情况再换（Zensical 0.1.x 已按 `lang: zh` 做 CJK 分词，或 MkDocs NG + mkdocs-ng-material 社区分支），不提前迁移：本书站点构建仅数秒，用不上 Zensical 的增量构建；其主题与插件仍在 0.x，现有样式和 `jieba_dict_user` 要重调。
-- 本项目不上版本控制，`work/` 的取舍与 `fixes.json` 是唯一的可追溯依据，清理时不得误删。
+- 已建本地 git 仓库，`main` 分支，提交者用 `JintaoW@users.noreply.github.com`（不暴露真实邮箱）。仓库级 `core.autocrlf=false`，配 `.gitattributes` 统一 LF，避免 Windows 把中文文本检出成 CRLF。
+- `work/` 的取舍与 `fixes.json` 仍是主要追溯依据；git 只覆盖已入库的成品与脚本，原图与 OCR 中间物不在版本控制内，清理时不得误删。
