@@ -111,7 +111,11 @@ def parse_page(pno, doc):
             while j < len(lines) and lines[j]["h"] > body_h * 1.15 and lines[j]["y0"] - lines[j - 1]["y1"] < body_h * 1.5:
                 parts.append(lines[j]["text"])
                 j += 1
-            blocks.append({"kind": "h1", "text": " ".join(parts), "page": pno})
+            # 「第X章」后固定用全角空格，其余部分（章名可能被 OCR 拆成多行）直接相接。
+            # 不能按 parts 逐个 join：有的页把「第七章我们是否应该」排成一行。
+            head = CH_RE.match(parts[0]).group(0)
+            rest = parts[0][len(head):] + "".join(parts[1:])
+            blocks.append({"kind": "h1", "text": head + "\u3000" + rest, "page": pno})
             i = j
             continue
 
