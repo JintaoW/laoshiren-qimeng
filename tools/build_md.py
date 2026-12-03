@@ -171,14 +171,9 @@ def parse_page(pno, doc):
                 continue
 
         indent = L["x0"] - left > cw * 0.8
-        prev_open = (
-            bool(blocks)
-            and blocks[-1]["kind"] == "p"
-            and not blocks[-1]["text"].endswith(tuple(CROSS_STOP))
-        )
-        # 上一段未以句末标点收尾时，即使本行缩进也属于同一段（原书版式不严格）。
-        # 例外一：「数字.」编号项一律另起。引导句常以冒号收尾，而冒号不在 CROSS_STOP
-        # 内（那是为跨页续接设的），页内沿用会把「1.」并进引导句，后面的「2.」
+        # 页内合并：只有「本行缩进 + 上段已用标点收尾」才是新段，其余一律续行。
+        # 例外一：「数字.」编号项一律另起。引导句常以冒号收尾，冒号不在
+        # CROSS_STOP 内，页内沿用会把「1.」并进引导句，后面的「2.」
         # 「3.」再被 Markdown 当成有序列表重置编号。见 AGENTS.md 第八节。
         # 例外二：任何缩进的列举项（①、第一，、首先，）同样另起，见第九节。
         # 例外三：缩进且上段已用标点收尾，是原书的新段起点。上段以字收尾
@@ -208,7 +203,10 @@ def build(pages):
         blocks = parse_page(pno, doc)
         if not blocks:
             continue
-        # 跨页续接：上块未以句末标点收尾即视为同一段未完（原书跨页续行有时仍带缩进，不能靠缩进判断）
+        # 跨页续接：判据只有一条——下页首行有没有缩进。
+        # 不能用「上页末段是否以句末标点收尾」：段落可以在句子中间翻页，
+        # 页脚那句带句号，下页仍顶格接排，仍是同一段（第一章「因此，它代表了
+        # 一种正义」即此类，2026-12-03 由用户指出）。
         # 一页开头可能连续多块都属于上页未完成的段落，需循环合并
         if out:
             prev = out[-1]
@@ -216,17 +214,22 @@ def build(pages):
                 first = blocks[0]
                 if prev["kind"] not in ("p", "bq") or first["kind"] not in ("p", "bq"):
                     break
-                if prev["text"].endswith(tuple(CROSS_STOP)):
-                    break
-                # 上段已用标点收尾，且本页首行缩进，是下一页的新段起点
-                # （原书跨页时新段首行缩进、续行不缩进）。见第九节。
+                # 本页首行缩进，且上段以标点收尾 → 新段起点。
+                # 首行缩进、上段却以字收尾（如「的消极情绪。」「口托辞法。」）
+                # 是原书跨页把续行也缩进了，仍属同段。见第九节。
                 if first.get("indent") and prev["text"].endswith(tuple(PARA_STOP)):
                     break
-                # 「数字.」编号项不跨页并入上一段：引导句常以冒号收尾，而冒号不在
-                # CROSS_STOP 内，否则「1.」会被吞进上一页末段。见 AGENTS.md 第八节。
+                # 「数字.」编号项不跨页并入上一段：引导句常以冒号收尾，
+                # 否则「1.」会被吞进上一页末段。见 AGENTS.md 第八节。
                 # 圈号与「第一，」同理，见第九节。
                 if SUB_RE.match(first["text"]) or ITEM_RE.match(first["text"]):
                     break
+                # 跨页合并时段落里要留页码标记，否则页码序列断号（lint 会报跳号）。
+                # 标记是 HTML 注释，正文与 PDF 均不显示。
+                lastpage = prev.get("_lastpage", prev.get("page"))
+                if first["page"] != lastpage:
+                    prev["text"] += f"<!-- p{first['page'] - PRINTED_OFFSET} -->"
+                    prev["_lastpage"] = first["page"]
                 prev["text"] += first["text"]
                 if first["kind"] == "bq":
                     prev["kind"] = "bq"

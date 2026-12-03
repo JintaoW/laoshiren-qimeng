@@ -10,6 +10,11 @@ CJK = r"\u4e00-\u9fff"
 CN_PUNCT = "，。、；：？！“”‘’（）《》〈〉…—·"
 
 
+def strip_comments(s: str) -> str:
+    """去掉行内页码标记，否则跨页合并后的段落会被误判为含西文符号。"""
+    return re.sub(r"<!--.*?-->", "", s)
+
+
 def check(path: Path):
     text = path.read_text(encoding="utf-8")
     lines = text.split("\n")
@@ -19,7 +24,7 @@ def check(path: Path):
     for i, l in enumerate(lines, 1):
         if not l.strip() or l.startswith(("#", "<!--", "|", "```")):
             continue
-        t = l.lstrip("> ").rstrip()
+        t = strip_comments(l.lstrip("> ")).rstrip()
         if re.match(r"^(\d{1,2}[.、]|[一二三四五六七八九十]+、)", t):
             continue  # 标题行本来就不以句号收尾
         if t and len(t) > 8 and t[-1] not in "。！？…”』」）.!?：":
@@ -30,14 +35,14 @@ def check(path: Path):
     for i, l in enumerate(lines, 1):
         if l.startswith("<!--"):
             continue
-        for m in pat.finditer(l):
+        for m in pat.finditer(strip_comments(l)):
             issues.append((i, "半角标点", l[max(0, m.start() - 10):m.start() + 12]))
 
     # 3 西文符号混入
     for i, l in enumerate(lines, 1):
         if l.startswith("<!--"):
             continue
-        for m in re.finditer(r'\.\.\.|--|(?<![A-Za-z])"|"(?![A-Za-z])', l):
+        for m in re.finditer(r'\.\.\.|--|(?<![A-Za-z])"|"(?![A-Za-z])', strip_comments(l)):
             issues.append((i, "西文符号", l[max(0, m.start() - 10):m.start() + 12]))
 
     # 4 引号配对
@@ -59,7 +64,7 @@ def check(path: Path):
 
     # 7 虚词叠用（OCR 常见「的的」「是是」，实词叠用如「往往」不算）
     for i, l in enumerate(lines, 1):
-        for m in re.finditer(r"(的的|了了|是是|在在|和和|与与|或或|就就|也也|不不|把把|被被)", l):
+        for m in re.finditer(r"(的的|了了|是是|在在|和和|与与|或或|就就|也也|不不|把把|被被)", strip_comments(l)):
             issues.append((i, "虚词叠用", l[max(0, m.start() - 10):m.start() + 10]))
 
     # 8 标题序号连续性
