@@ -16,6 +16,10 @@ ROOT = Path(__file__).resolve().parent.parent
 OCR = ROOT / "work" / "ocr"
 
 HEADER_Y_RATIO = 0.145
+# 页眉文字兜底：个别页扫描偏移使页眉落到 0.15 附近，躲过上面的纵向阈值。
+# 只在页面顶部 22% 内按文本模式剔除，正文首行最低在 0.154，不会误伤。
+HEADER_TEXT = re.compile(r"^(第[一二三四五六七八九十]+章|老实人启蒙$)")
+HEADER_TEXT_Y_RATIO = 0.22
 PRINTED_OFFSET = 17
 WATERMARK = re.compile(r"微信公众号|老庄日记|微信搜索|免费分享|请勿买卖|仅供学习|学习交流|本文由公众号")
 PART_TITLE = re.compile(r"^[上下][：:]\s*(理论篇|应用篇)$")
@@ -25,6 +29,17 @@ CROSS_STOP = "。！？…”』」）.!?"
 CH_RE = re.compile(r"^第[一二三四五六七八九十百]+章")
 SEC_RE = re.compile(r"^[一二三四五六七八九十]+、")
 SUB_RE = re.compile(r"^\d{1,2}[.、]\s*\S")
+# 列举项起始：圈号、阿拉伯编号、第X，、其X，、首先/其次/再次/最后。
+# 原书每个列举项独立成段（首行缩进两字），但引导句常以冒号收尾，而冒号不在
+# CROSS_STOP 内，prev_open 会把它并进上一段。见 AGENTS.md 第九节。
+ITEM_RE = re.compile(
+    r"^([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]|\d{1,2}[.、]"
+    r"|第[一二三四五六七八九十]+，|其[一二三四五六七八九十]+，"
+    r"|首先，|其次，|再次，|最后，)"
+)
+# 页内断段：本行缩进，且上段以这些标点收尾，才算新段。冒号、分号也在内——
+# 原书常用冒号引出下一段（引导句、对话提示语），而 CROSS_STOP 不含它们。
+PARA_STOP = "。！？…”』」）.!?：；"
 PUNCT_MAP = {",": "，", ";": "；", ":": "：", "!": "！", "?": "？"}
 
 
@@ -50,7 +65,13 @@ def clean_lines(doc):
     out = []
     for L in doc["lines"]:
         t = norm_text(L["text"])
-        if not t or L["y1"] < h * HEADER_Y_RATIO or WATERMARK.search(t) or PART_TITLE.match(t):
+        if (
+            not t
+            or L["y1"] < h * HEADER_Y_RATIO
+            or WATERMARK.search(t)
+            or PART_TITLE.match(t)
+            or (L["y1"] < h * HEADER_TEXT_Y_RATIO and HEADER_TEXT.match(t))
+        ):
             continue
         # 页眉区漏网的孤立页码（奇偶页左右位置不同，只按纵向位置判断）
         if re.fullmatch(r"\d{1,4}", t) and L["y1"] < h * 0.2:
@@ -156,14 +177,20 @@ def parse_page(pno, doc):
             and not blocks[-1]["text"].endswith(tuple(CROSS_STOP))
         )
         # 上一段未以句末标点收尾时，即使本行缩进也属于同一段（原书版式不严格）。
-        # 例外：「数字.」编号项一律另起。引导句常以冒号收尾，而冒号不在 CROSS_STOP
+        # 例外一：「数字.」编号项一律另起。引导句常以冒号收尾，而冒号不在 CROSS_STOP
         # 内（那是为跨页续接设的），页内沿用会把「1.」并进引导句，后面的「2.」
         # 「3.」再被 Markdown 当成有序列表重置编号。见 AGENTS.md 第八节。
+        # 例外二：任何缩进的列举项（①、第一，、首先，）同样另起，见第九节。
+        # 例外三：缩进且上段已用标点收尾，是原书的新段起点。上段以字收尾
+        # （如「犹」被换行劈开）则仍视为续行，不能断。
+        item_break = indent and ITEM_RE.match(t)
+        prev_closed = bool(blocks) and blocks[-1]["text"].endswith(tuple(PARA_STOP))
         if (
             blocks
             and blocks[-1]["kind"] == "p"
             and not SUB_RE.match(t)
-            and (not indent or prev_open)
+            and not item_break
+            and (not indent or not prev_closed)
         ):
             blocks[-1]["text"] += t
         else:
@@ -191,9 +218,14 @@ def build(pages):
                     break
                 if prev["text"].endswith(tuple(CROSS_STOP)):
                     break
+                # 上段已用标点收尾，且本页首行缩进，是下一页的新段起点
+                # （原书跨页时新段首行缩进、续行不缩进）。见第九节。
+                if first.get("indent") and prev["text"].endswith(tuple(PARA_STOP)):
+                    break
                 # 「数字.」编号项不跨页并入上一段：引导句常以冒号收尾，而冒号不在
                 # CROSS_STOP 内，否则「1.」会被吞进上一页末段。见 AGENTS.md 第八节。
-                if SUB_RE.match(first["text"]):
+                # 圈号与「第一，」同理，见第九节。
+                if SUB_RE.match(first["text"]) or ITEM_RE.match(first["text"]):
                     break
                 prev["text"] += first["text"]
                 if first["kind"] == "bq":
