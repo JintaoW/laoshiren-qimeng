@@ -163,6 +163,9 @@ blockquote {
   border-left: 2.5pt solid #8a6a4f; background: #faf7f4;
   font-family: "KaiTi", "STKaiti", "楷体", serif;
   font-size: 10pt; line-height: 1.6; color: #222;
+  /* 提要／引文块不跨页：跨页时后半截落在下页顶部，读者会误认成空行断段。
+     全书最长块约 7 行，整块下移的留白可控。 */
+  break-inside: avoid; page-break-inside: avoid;
 }
 blockquote p { text-indent: 0; margin: 0.2em 0; }
 .booklist { padding-left: 2em; line-height: 1.95; margin: 0.15em 0 0.5em; }
