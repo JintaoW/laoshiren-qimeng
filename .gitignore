@@ -13,7 +13,7 @@ site/
 
 # 根目录的 PDF 不入库：
 #   《老实人启蒙》.pdf          原书扫描件，仅本地留存
-#   老实人启蒙_离线阅读版.pdf   构建产物，发布副本放在 docs/files/ 下
+# 构建产物不在此列：build_pdf.py 直接写到 docs/files/，那份要入库
 /*.pdf
 
 # Python

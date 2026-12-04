@@ -537,7 +537,9 @@ def main():
         "/Creator": "MkDocs + Edge CDP + pypdf",
     })
 
-    out = ROOT / "老实人启蒙_离线阅读版.pdf"
+    # 直接写到站内副本路径。根目录不再留构建产物：两份 PDF 一旧一新，最容易发错。
+    out = ROOT / "docs" / "files" / "老实人启蒙_离线阅读版.pdf"
+    out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "wb") as f:
         writer.write(f)
     print(out, "总页数", len(writer.pages), "正文", counts[3], "前置", base,

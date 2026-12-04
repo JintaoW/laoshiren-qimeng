@@ -135,8 +135,8 @@
 - **读者可见面**：正文、页脚、PDF 属性一律不写仓库地址、GitHub 用户名与真实姓名。页脚现有唯一的 github 链接是「Made with Material for MkDocs」，指向主题官网，可留。已知的平台级暴露有三处——RTD 项目页 `readthedocs.org/projects/laoshiren-qimeng/` 载有仓库地址、仓库本身为 public 可被检索、域名与仓库同名——这是发布方式自带的代价，不视为缺陷；要彻底切断须改仓库名或换账号，动手前必须问过用户。
 - 站点：<https://laoshiren-qimeng.readthedocs.io/>，由 RTD 读取根目录 `.readthedocs.yaml`（ubuntu-24.04 + Python 3.13）执行 `mkdocs build`。
 - 入库范围（共 38 个文件，约 4.7 MB）：`docs/`、`tools/`、`mkdocs.yml`、`requirements.txt`、`.readthedocs.yaml`、`.gitignore`、`.gitattributes`、`README.md`、`LICENSE`、`AGENTS.md`、`errata.md`。
-- 不入库：`work/`（原图、OCR、订正表、打印分片，264 MB）、`.venv/`、`site/`、根目录两个 PDF（原书扫描件与 PDF 构建产物），均由 `.gitignore` 挡掉。
-- `docs/files/laoshiren-qimeng-offline.pdf` 是站内下载的离线版副本，**每次重出 PDF 后必须重新复制到该路径并提交**，否则站上供下载的是旧版。
+- 不入库：`work/`（原图、OCR、订正表、打印分片，264 MB）、`.venv/`、`site/`、根目录的原书扫描件 `《老实人启蒙》.pdf`（构建产物已直接写到 `docs/files/`，根目录不再留副本），均由 `.gitignore` 挡掉。
+- 离线版文件名一律中文：`docs/files/老实人启蒙_离线阅读版.pdf`，`build_pdf.py --pdf` 直接写到这里，没有中间副本，出完提交即可。
 - 上线前必须做一次「仓库导出试构建」：`git archive HEAD | tar -x -C <空目录>`，在该目录跑 `mkdocs build --strict`。本地能构建不等于 RTD 能构建，缺文件、漏提交只有这一步能查出来。
 - 许可：整理成果 CC BY-NC-ND 4.0；原书文字著作权归原权利人，见 `LICENSE`。
 
