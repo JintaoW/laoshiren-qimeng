@@ -8,12 +8,16 @@
 """
 import argparse
 import json
+import os
 import re
 from pathlib import Path
 from statistics import median
 
 ROOT = Path(__file__).resolve().parent.parent
 OCR = ROOT / "work" / "ocr"
+
+# 调试：设 MD_DEBUG_MERGE=1 时打印「缩进行却被并入上一段」的每一处，用于全库核查断段。
+DEBUG_MERGE = os.environ.get("MD_DEBUG_MERGE") == "1"
 
 HEADER_Y_RATIO = 0.145
 # 页眉文字兜底：个别页扫描偏移使页眉落到 0.15 附近，躲过上面的纵向阈值。
@@ -43,11 +47,34 @@ PARA_STOP = "。！？…”』」）.!?：；"
 PUNCT_MAP = {",": "，", ";": "；", ":": "：", "!": "！", "?": "？"}
 
 
+_LINE_FIXES = None
+
+
+def line_fixes():
+    """行级订正：OCR 把整行读成乱码时，先把该行文字改回来，再判段落。
+
+    与 fixes.json 的区别：fixes.json 作用在渲染后的文本上，改得动字，改不动
+    分段；这里作用在 OCR 行上，段落判定的依据（行末标点、首行缩进）随之正确。
+    """
+    global _LINE_FIXES
+    if _LINE_FIXES is None:
+        p = ROOT / "work" / "line_fixes.json"
+        _LINE_FIXES = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
+    return _LINE_FIXES
+
+
 def load(page: int):
     p = OCR / f"p-{page:03d}.json"
     if not p.exists():
         return None
-    return json.loads(p.read_text(encoding="utf-8"))
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    for fx in line_fixes():
+        if fx["page"] != page:
+            continue
+        for L in doc["lines"]:
+            if fx["from"] in L["text"]:
+                L["text"] = L["text"].replace(fx["from"], fx["to"])
+    return doc
 
 
 def norm_text(s: str) -> str:
@@ -79,8 +106,20 @@ def clean_lines(doc):
         out.append({**L, "text": t, "h": L["y1"] - L["y0"]})
     # 同一物理行内的多段文字按 x 排序，避免「第三章」与章名颠倒
     out.sort(key=lambda z: (z["y0"], z["x0"]))
+    # 行高远小于正文的碎行是扫描污点（如「2#」「9」「21∴4」），先剔除，
+    # 否则会被当成独立文字并入正文。判据：高度不足正文 55%，且不含汉字、不超过 3 字。
     hs = [z["h"] for z in out if len(z["text"]) >= 6]
-    tol = (median(hs) if hs else 50) * 0.5
+    body = median(hs) if hs else 50
+    out = [
+        z
+        for z in out
+        if not (
+            z["h"] < body * 0.55
+            and len(z["text"]) <= 3
+            and not re.search(r"[\u4e00-\u9fff]", z["text"])
+        )
+    ]
+    tol = body * 0.5
     out.sort(key=lambda z: (round(z["y0"] / tol), z["x0"]))
     return out
 
@@ -182,14 +221,23 @@ def parse_page(pno, doc):
         # 例外二：任何缩进的列举项（①、第一，、首先，）同样另起，见第九节。
         # 例外三：缩进且上段已用标点收尾，是原书的新段起点。上段以字收尾
         # （如「犹」被换行劈开）则仍视为续行，不能断。
+        # 例外四（2026-12-04 补）：OCR 常把行末句号吞掉，上一行于是「以字收尾」，
+        # 下一行明明缩进两字却被迫并入（第二章「还有些老实人」、第七章「不认识。」）。
+        # 故：缩进深度超过 1.6 字、且上一行本身不缩进时，判为新段——真正的续行
+        # 是接排顶格的，不会缩进两字；而引文块内各行都缩进，上一行也缩进，不受此条影响。
+        deep = L["x0"] - left > cw * 1.6
+        prev_line_indent = i > 0 and (lines[i - 1]["x0"] - left > cw * 0.8)
         item_break = indent and ITEM_RE.match(t)
         prev_closed = bool(blocks) and blocks[-1]["text"].endswith(tuple(PARA_STOP))
+        new_para = indent and (prev_closed or (deep and not prev_line_indent))
+        if DEBUG_MERGE and indent and blocks and not prev_closed and not new_para and blocks[-1]["kind"] == "p":
+            print(f"[页内并入] p{pno} 缩进行并入上段：{t[:26]}")
         if (
             blocks
             and blocks[-1]["kind"] == "p"
             and not SUB_RE.match(t)
             and not item_break
-            and (not indent or not prev_closed)
+            and not new_para
         ):
             blocks[-1]["text"] += t
         else:
@@ -223,6 +271,8 @@ def build(pages):
                 # 是原书跨页把续行也缩进了，仍属同段。见第九节。
                 if first.get("indent") and prev["text"].endswith(tuple(PARA_STOP)):
                     break
+                if DEBUG_MERGE and first.get("indent"):
+                    print(f"[跨页并入] p{pno} 缩进首行并入上段：{first['text'][:26]}")
                 # 「数字.」编号项不跨页并入上一段：引导句常以冒号收尾，
                 # 否则「1.」会被吞进上一页末段。见 AGENTS.md 第八节。
                 # 圈号与「第一，」同理，见第九节。
