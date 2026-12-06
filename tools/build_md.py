@@ -208,7 +208,20 @@ def parse_page(pno, doc):
             ):
                 seg.append(lines[j]["text"])
                 j += 1
-            if len(seg) >= 3:
+            # 块已成，再核真伪。原书的短对白（第二章「你的梅剧团在哪里？」「在北平。」
+            # 「酒井哑然了。」）每行都是新段首行、缩进两字、行本身很短，几何上与
+            # 左右内缩的引文块一模一样，曾因此被误判成提要块、PDF 里变成楷体。
+            # 三条硬证据，占一条才算引文块：
+            #   1) 首行缩进超过三字——整块内缩两字再加首行缩进两字；
+            #   2) 所有行都缩进超过三字——居中排的诗；
+            #   3) 至少一行排到右边距两字以内——说明右内缩是版心留白，不是行短。
+            lead_deep = L["x0"] - left > cw * 3.0
+            span = range(i, j)
+            all_deep = all(lines[k]["x0"] - left > cw * 3.0 for k in span)
+            full_row = any(lines[k]["x1"] > right - cw * 2.0 for k in span)
+            if len(seg) >= 3 and (lead_deep or all_deep or full_row) or (
+                lead_deep and len(seg) == 2
+            ):
                 blocks.append({"kind": "bq", "text": "".join(seg), "page": pno})
                 i = j
                 continue
@@ -294,6 +307,14 @@ def build(pages):
         if blocks:
             blocks[0]["page_start"] = True
         out.extend(blocks)
+
+    # 章首、节首的第一段一律是提要。原书这一类段落用楷体排，与正文不同体；
+    # 但它不一定左右内缩——第三章首页的章提要、「一、耿介型」的节提要都齐版心排，
+    # 几何上与正文没有差别，靠缩进判不出来，只能靠「紧随 h1/h2」这个结构位置。
+    # 见 AGENTS 第十一节。全书 59 个 h1/h2 首段逐一核过原图，均为楷体提要。
+    for i, b in enumerate(out):
+        if b["kind"] in ("h1", "h2") and i + 1 < len(out) and out[i + 1]["kind"] == "p":
+            out[i + 1]["kind"] = "bq"
     return out
 
 
@@ -318,7 +339,11 @@ def render(blocks, title):
         elif k == "h3":
             lines += ["", f"### {t}", ""]
         elif k == "bq":
-            lines += ["", f"> {t}", ""]
+            # 章首提要直接接在页标记后面，与正文页的写法一致；否则标记与提要
+            # 之间会多出一个空行，读源码时看着像漏了一层结构。
+            if not (lines and lines[-1].startswith("<!-- p")):
+                lines.append("")
+            lines += [f"> {t}", ""]
         else:
             lines += [t, ""]
         if b.get("page_end"):
