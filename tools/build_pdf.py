@@ -157,6 +157,11 @@ h3 {
   margin: 1.25em 0 0.45em; page-break-after: avoid;
 }
 p { text-indent: 2em; margin: 0.28em 0; orphans: 2; widows: 2; }
+/* 补白页：让篇／章／附录从奇数页（右页）起排，供双面打印装订。
+   Chromium 不认 break-before: right，只能自己塞一张整页空块：
+   前后各断一页，块本身只占 1px，必得一张只有页脚页码的空白页。 */
+.recto-fill { break-before: page; break-after: page; page-break-before: always;
+  page-break-after: always; height: 1px; }
 section.tight { line-height: 1.665; }
 blockquote {
   margin: 1em 0 1.2em; padding: 0.6em 1em 0.6em 1.1em;
@@ -265,20 +270,34 @@ def toc_row(anchor, title, pn, level):
     return f'<li class="lv{level}"><a href="#{anchor}">{title}</a></li>'
 
 
-def build_html(pages=None):
+def unit_order():
+    """正文里各单元的排列顺序：篇首页、各章、附录。补白按这个次序累加位移。"""
+    out = []
+    for _part, pkey, chapters in PARTS:
+        if pkey:
+            out.append(pkey)
+        out.extend(k for k, _t in chapters if k != "preface")
+    out.append(APPENDIX[0])
+    return out
+
+
+def build_html(pages=None, blanks=None):
     """生成四段 HTML：封面版权页、目次、序言、正文。
 
     pages 为 {章 key: 页码} 与 {"章 key#n": 本节页码}，用于在目次里填页码；
     取不到页码的条目（如序言）不画点线、不印页码。
+    blanks 为需要在前面补一张空白页的单元（篇／章／附录的 key），
+    使这些单元一律从物理奇数页起排。
     """
     pages = pages or {}
+    blanks = blanks or set()
     hs = headings()
     body, toc = [], []
     for part, pkey, chapters in PARTS:
         if pkey:
             html = render(pkey)
             html = html.replace("<h1>", f'<h1 id="{pkey}">', 1)
-            body.append(html)
+            body.append((pkey, html))
             toc.append(toc_row(pkey, part, pages.get(pkey), 1))
         for key, title in chapters:
             if key == "preface":
@@ -288,7 +307,7 @@ def build_html(pages=None):
             html = html.replace("<h1>", f'<h1 id="{key}">', 1)
             if key in TIGHT:
                 html = f'<section class="tight">{html}</section>'
-            body.append(html)
+            body.append((key, html))
             toc.append(toc_row(key, title, pages.get(key), 1))
             for i, h in enumerate(hs[key]):
                 a = f"{key}#{i}"
@@ -301,8 +320,11 @@ def build_html(pages=None):
     cols = ('<colgroup><col style="width:13%"><col style="width:31%">'
             '<col style="width:29%"><col style="width:27%"></colgroup>')
     ahtml = ahtml.replace("<table>", "<table>" + cols)
-    body.append(f'<div class="appendix">{ahtml}</div>')
+    body.append((akey, f'<div class="appendix">{ahtml}</div>'))
     toc.append(toc_row(akey, atitle, pages.get(akey), 1))
+
+    fill = '<div class="recto-fill"></div>'
+    body_html = "".join((fill if k in blanks else "") + h for k, h in body)
 
     toc_html = '<div class="toc"><h1>目　次</h1><ul>\n' + "\n".join(toc) + "\n</ul></div>"
 
@@ -319,7 +341,7 @@ def build_html(pages=None):
         "front": COVER + COPYRIGHT,
         "toc": toc_html,
         "preface": render("preface"),
-        "main": "".join(body),
+        "main": body_html,
     }
     paths = {}
     for name, content in outs.items():
@@ -465,20 +487,57 @@ def locate_pages(pdf: Path):
     return found, missing
 
 
+def plan_recto(base_pages, order):
+    """按第一遍（无补白）的页码，算出补白单元与每个单元的累计位移。
+
+    补白只在单元前插一页，其后各单元整体后移一页，故用累计位移即可定位置；
+    返回 (要补白的单元集合, {单元 key: 该单元在补白后的位移})。
+    """
+    blanks, shift_by_unit, shift = set(), {}, 0
+    for key in order:
+        if key not in base_pages:
+            continue
+        shift_by_unit[key] = shift
+        if (base_pages[key] + shift) % 2 == 0:
+            blanks.add(key)
+            shift += 1
+    return blanks, shift_by_unit
+
+
 def main():
     if "--pdf" not in sys.argv:
         build_html()
         return
 
-    build_html({})
-    main_html = WORK / "print_main.html"
-    cdp_pdf(main_html, WORK / "_main.pdf", port=9412, footer=True)
-    pages, missing = locate_pages(WORK / "_main.pdf")
+    order = unit_order()
+    # 第一遍：不补白，取各单元的自然位置
+    build_html({}, set())
+    cdp_pdf(WORK / "print_main.html", WORK / "_main.pdf", port=9412, footer=True)
+    base, missing = locate_pages(WORK / "_main.pdf")
     if missing:
         print("目次页码未定位：", missing)
-    print("目次页码：", pages)
 
-    paths = build_html(pages)
+    blanks, shift_by_unit = plan_recto(base, order)
+    # 目次页码要按补白后的位置填：单元内的小节随所属单元一起后移
+    pages = {k: v + shift_by_unit.get(k.split("#")[0], 0) for k, v in base.items()}
+    print("补白单元：", sorted(blanks) or "无")
+
+    # 第二遍：带补白重印，再定位一次核对是否与推算一致
+    build_html(pages, blanks)
+    cdp_pdf(WORK / "print_main.html", WORK / "_main.pdf", port=9412, footer=True)
+    actual, missing2 = locate_pages(WORK / "_main.pdf")
+    drift = {k: (pages[k], actual[k]) for k in pages if actual.get(k) != pages[k]}
+    if missing2 or drift:
+        print("警告：补白后页码与推算不符", "未定位", missing2, "偏差", drift)
+    pages = actual or pages
+
+    starts = {k: pages[k] for k in order if k in pages}
+    print("篇／章／附录首页（正文页）：", starts)
+    bad = [k for k, v in starts.items() if v % 2 == 0]
+    if bad:
+        print("警告：以下单元仍落在偶数页，不宜双面打印：", bad)
+
+    paths = build_html(pages, blanks)
     cdp_pdf(paths["front"], WORK / "_front.pdf", port=9411, footer=False)
     cdp_pdf(paths["toc"], WORK / "_toc.pdf", port=9413, footer=False)
     cdp_pdf(paths["preface"], WORK / "_pre.pdf", port=9414, footer=False)
