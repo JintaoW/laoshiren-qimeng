@@ -180,6 +180,7 @@ blockquote p { text-indent: 0; margin: 0.2em 0; }
 .appendix table { table-layout: fixed; }
 .appendix th, .appendix td { word-break: break-all; }
 table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 0.9em 0; }
+tr { break-inside: avoid; page-break-inside: avoid; }
 th, td { border: 0.5pt solid #999; padding: 0.32em 0.45em; text-indent: 0; }
 th { background: #f2eee9; font-family: "SimHei", sans-serif; font-weight: normal; }
 td { line-height: 1.5; }
