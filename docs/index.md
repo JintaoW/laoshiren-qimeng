@@ -5,7 +5,7 @@ hide:
 
 # 老实人启蒙
 
-[下载离线阅读版（PDF，3.8 MB）](files/老实人启蒙_离线阅读版.pdf){ .md-button .md-button--primary download="老实人启蒙_离线阅读版.pdf" }
+[下载离线阅读版（PDF，8.5 MB）](files/老实人启蒙_离线阅读版.pdf){ .md-button .md-button--primary download="老实人启蒙_离线阅读版.pdf" }
 
 ??? note "出版信息"
 

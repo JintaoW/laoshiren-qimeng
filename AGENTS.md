@@ -116,6 +116,7 @@
    - 目次页码由脚本自行回填：先打印正文段，用 `pdftohtml -xml` 取字体信息，只留黑体行拼成「标题流」再按顺序匹配（正文与提要是仿宋、楷体，不会误命中提要里的「一、……；二、……」列举），据此填页码后重排目次。
    - 页眉：**奇数页印本页所属篇／章的标题（如「上篇　理论篇」「第一章　老实人的四大心理特征」），偶数页印书名「老实人启蒙」**，页眉下一条 0.4pt 横线与版心同宽。Chromium 不支持 `@page` 的 margin box 与 `string-set`，自带 `headerTemplate` 只能取整份文档的 `title`，给不了逐页不同的章名，故页眉另打一层：`build_header_layer()` 用 Edge 打一张只含「一行字 + 横线」的图层（176×250mm、零边距、绝对定位：字 9pt 宋体、顶 9.4mm；横线顶 15.4mm，左边界奇页 23mm、偶页 19mm），再由 pypdf `merge_page` 按页叠到正文上。图层不设背景色，`printBackground` 也画不出白底，叠上去不遮正文。
    - 页眉只印在正文段：**篇／章／附录的首页不印**（该页已有大字标题，再印一遍是重复），补白页（只剩页码）不印，封面／版权页／目次／序言不印。
+   - 页眉的代价：`merge_page` 会把图层里的字体子集复制到每一页，266 页的 PDF 因此从 4.0 MB 涨到 8.9 MB（239 页各带一份 18 KB 的 SimSun 子集）。可接受，未做去重；真要瘦身得用 qpdf／ghostscript 事后合并重复字体对象，pypdf 7 的 `compress_identical_objects` 已移除，`remove_duplicates` 不在 `PdfWriter` 上。站点首页的下载按钮标注须随之改（现写 8.5 MB）。
    - `<!-- pXXX -->` 是 HTML 注释，PDF 中不显示。
 9. 本地预览：`mkdocs build` 后以静态服务指向 `site/`（如 `python -m http.server 8765`），用浏览器看。
 
