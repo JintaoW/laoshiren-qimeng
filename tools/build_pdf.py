@@ -497,11 +497,118 @@ def plan_recto(base_pages, order):
     for key in order:
         if key not in base_pages:
             continue
-        shift_by_unit[key] = shift
+        # 补白插在本单元之前，本单元自身也要后移，故位移先算后记
         if (base_pages[key] + shift) % 2 == 0:
             blanks.add(key)
             shift += 1
+        shift_by_unit[key] = shift
     return blanks, shift_by_unit
+
+
+def unit_titles():
+    """key → 该单元的完整标题（篇名、章名、附录名），用作奇数页页眉。"""
+    out = {}
+    for part, pkey, chapters in PARTS:
+        if pkey:
+            out[pkey] = part
+        for key, title in chapters:
+            if key != "preface":
+                out[key] = title
+    out[APPENDIX[0]] = APPENDIX[1]
+    return out
+
+
+HDR_CSS = """
+@page { size: 176mm 250mm; margin: 0; }
+body { margin: 0; }
+.pg { position: relative; width: 176mm; height: 249.9mm;
+      break-after: page; page-break-after: always; }
+.pg:last-child { break-after: auto; page-break-after: auto; }
+.hd { position: absolute; top: 9.4mm; height: 6mm; line-height: 6mm;
+      font-family: "SimSun", "Songti SC", "宋体", serif;
+      font-size: 9pt; text-align: center; white-space: nowrap; }
+.rl { position: absolute; top: 15.4mm; height: 0.14mm; background: #000; }
+.odd .hd, .odd .rl { left: 23mm; width: 134mm; }
+.even .hd, .even .rl { left: 19mm; width: 134mm; }
+"""
+
+
+def build_header_layer(pairs, out: Path):
+    """画页眉图层：每张纸只印一行页眉与横线，供 pypdf 叠到正文页上。
+
+    pairs 为 [(页眉文字, "odd"/"even")]，同文同奇偶只画一次，返回
+    {(文字, 奇偶): 图层页序号}。用 Edge 打印，字体与正文同一套、天然嵌入。
+    不设背景色，printBackground 也画不出白底，叠上去不遮正文。
+    """
+    uniq = []
+    for text, side in pairs:
+        if (text, side) not in uniq:
+            uniq.append((text, side))
+    pages = []
+    for text, side in uniq:
+        pages.append(
+            f'<div class="pg {side}"><div class="hd">{text}</div>'
+            f'<div class="rl"></div></div>')
+    html = ("<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n"
+            f"<style>{HDR_CSS}</style>\n</head>\n<body>\n" + "\n".join(pages) +
+            "\n</body>\n</html>\n")
+    out.write_text(html, encoding="utf-8")
+    cdp_pdf(out, WORK / "_hdr.pdf", port=9416, footer=False)
+    idx = {k: i for i, k in enumerate(uniq)}
+    return idx, len(uniq)
+
+
+def apply_headers(main_pdf: Path, pages, order, blanks, out: Path):
+    """给正文每页加页眉：奇数页印本页所属单元的标题，偶数页印书名。
+
+    补白页（只有页码、无字）不加页眉；前置段（封面至序言）不在本文件内。
+    """
+    from pypdf import PdfReader, PdfWriter
+
+    titles = unit_titles()
+    starts = sorted((pages[k], titles[k]) for k in order if k in pages)
+    openers = {s for s, _ in starts}
+    reader = PdfReader(str(main_pdf))
+    n = len(reader.pages)
+
+    def unit_at(pno):
+        cur = starts[0][1]
+        for start, title in starts:
+            if start <= pno:
+                cur = title
+        return cur
+
+    pairs, plan = [], {}
+    for pno in range(1, n + 1):
+        body = (reader.pages[pno - 1].extract_text() or "").strip()
+        # 补白页只剩页码
+        if not re.sub(r"[\d\s]", "", body):
+            continue
+        # 篇／章／附录的首页不印页眉：该页已有大字标题，再印一遍是重复
+        if pno in openers:
+            continue
+        if pno % 2:
+            side, text = "odd", unit_at(pno)
+        else:
+            side, text = "even", "老实人启蒙"
+        pairs.append((text, side))
+        plan[pno] = (text, side)
+
+    idx, count = build_header_layer(pairs, WORK / "print_header.html")
+    layer = PdfReader(str(WORK / "_hdr.pdf"))
+    if len(layer.pages) != count:
+        raise RuntimeError(f"页眉图层页数不符：{len(layer.pages)} ≠ {count}")
+
+    writer = PdfWriter()
+    writer.append(str(main_pdf))
+    for pno, key in plan.items():
+        writer.pages[pno - 1].merge_page(layer.pages[idx[key]])
+    with open(out, "wb") as f:
+        writer.write(f)
+    print("页眉：", len(plan), "页，图层", count, "张；跳过的补白页",
+          sum(1 for b in blanks), "处")
+
+
 
 
 def main():
@@ -545,6 +652,8 @@ def main():
     from pypdf import PdfReader, PdfWriter
 
     seg = [WORK / "_front.pdf", WORK / "_toc.pdf", WORK / "_pre.pdf", WORK / "_main.pdf"]
+    apply_headers(seg[3], pages, order, blanks, WORK / "_main_hdr.pdf")
+    seg[3] = WORK / "_main_hdr.pdf"
     readers = [PdfReader(str(p)) for p in seg]
     counts = [len(r.pages) for r in readers]
     mb = readers[0].pages[0].mediabox
