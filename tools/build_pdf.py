@@ -558,12 +558,75 @@ def build_header_layer(pairs, out: Path):
     return idx, len(uniq)
 
 
+def _import_deep(writer, obj, memo):
+    """把一个（可能跨文档的）对象连同其子树整体搬进 writer，返回间接引用。
+
+    只搬一份，所有页共用同一个引用：页眉若用 merge_page 叠加，pypdf 会为每页
+    复制一套字体子集，266 页凭空多出 4 MB。搬成共享引用后体积不增反降。
+    """
+    from pypdf.generic import (NameObject, DictionaryObject, ArrayObject,
+                               DecodedStreamObject, IndirectObject, StreamObject)
+
+    if isinstance(obj, IndirectObject):
+        return _import_deep(writer, obj.get_object(), memo)
+    oid = id(obj)
+    if oid in memo:
+        return memo[oid]
+    if isinstance(obj, StreamObject):
+        s = DecodedStreamObject()
+        s.set_data(obj.get_data())
+        ref = writer._add_object(s)
+        memo[oid] = ref
+        for k, v in obj.items():
+            if k in ("/Length", "/Filter", "/DecodeParms"):
+                continue
+            s[NameObject(k)] = _import_deep(writer, v, memo)
+        return ref
+    if isinstance(obj, DictionaryObject):
+        ref = writer._add_object(DictionaryObject())
+        memo[oid] = ref
+        d = ref.get_object()
+        for k, v in obj.items():
+            d[NameObject(k)] = _import_deep(writer, v, memo)
+        return ref
+    if isinstance(obj, ArrayObject):
+        return ArrayObject([_import_deep(writer, v, memo) for v in obj])
+    return obj
+
+
+def _header_assets(writer, layer, idx):
+    """按图层页建立「页眉内容流」与共享字体资源，返回 (字体表, 流表)。
+
+    图层各页的字体名可能与被叠页重名（都叫 /F1 之类），统一改名 /HD0、/HD1，
+    内容流与资源表同步替换。
+    """
+    from pypdf.generic import DecodedStreamObject
+
+    memo, font_refs, rename = {}, {}, {}
+    rep = layer.pages[0]
+    for i, name in enumerate(rep["/Resources"]["/Font"].keys()):
+        new = f"/HD{i}"
+        rename[name] = new
+        font_refs[new] = _import_deep(writer, rep["/Resources"]["/Font"][name], memo)
+
+    streams = {}
+    for i in idx.values():
+        data = layer.pages[i].get_contents().get_data()
+        for old, new in rename.items():
+            data = data.replace(old.encode(), new.encode())
+        s = DecodedStreamObject()
+        s.set_data(b"q\n" + data + b"\nQ\n")
+        streams[i] = writer._add_object(s)
+    return font_refs, streams
+
+
 def apply_headers(main_pdf: Path, pages, order, blanks, out: Path):
     """给正文每页加页眉：奇数页印本页所属单元的标题，偶数页印书名。
 
     补白页（只有页码、无字）不加页眉；前置段（封面至序言）不在本文件内。
     """
     from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import NameObject, DictionaryObject, ArrayObject
 
     titles = unit_titles()
     starts = sorted((pages[k], titles[k]) for k in order if k in pages)
@@ -601,12 +664,23 @@ def apply_headers(main_pdf: Path, pages, order, blanks, out: Path):
 
     writer = PdfWriter()
     writer.append(str(main_pdf))
+    font_refs, streams = _header_assets(writer, layer, idx)
     for pno, key in plan.items():
-        writer.pages[pno - 1].merge_page(layer.pages[idx[key]])
+        page = writer.pages[pno - 1]
+        res = page[NameObject("/Resources")]
+        fonts = res.get("/Font")
+        if fonts is None:
+            fonts = DictionaryObject()
+        for new, ref in font_refs.items():
+            fonts[NameObject(new)] = ref
+        res[NameObject("/Font")] = fonts
+        # 页眉流放在本页原有内容之前：此时 CTM 为初始单位矩阵，坐标才对得准
+        page[NameObject("/Contents")] = ArrayObject(
+            [streams[idx[key]], page.raw_get("/Contents")])
     with open(out, "wb") as f:
         writer.write(f)
-    print("页眉：", len(plan), "页，图层", count, "张；跳过的补白页",
-          sum(1 for b in blanks), "处")
+    print("页眉：", len(plan), "页，图层", count, "张；补白页",
+          sum(1 for b in blanks), "处未印")
 
 
 
