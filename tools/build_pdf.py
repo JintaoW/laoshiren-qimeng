@@ -84,35 +84,35 @@ body {
 }
 /* ---------- 版权页 ---------- */
 .copyright {
-  page-break-after: auto; padding-top: 8mm;
-  font-size: 9pt; line-height: 1.75;
-}
-.copyright .cip {
-  font-size: 8.5pt; line-height: 1.65; margin-bottom: 5mm;
-  padding-bottom: 3.5mm; border-bottom: 0.5pt solid #bbb;
+  page-break-after: auto; padding-top: 7mm;
+  font-size: 10.5pt; line-height: 1.9;
 }
 .copyright .crtitle {
-  font-family: "SimHei", sans-serif; font-size: 15pt; text-align: center;
-  letter-spacing: 1.5pt; margin: 0 0 4.5mm;
+  font-family: "SimHei", sans-serif; font-size: 18pt; text-align: center;
+  letter-spacing: 2pt; margin: 0 0 5mm;
+}
+.copyright .cip {
+  font-size: 7.4pt; line-height: 1.6; color: #555;
+  margin-bottom: 5mm; padding-bottom: 1.5mm; border-bottom: 0.4pt solid #ccc;
 }
 .copyright table.credits { border: none; width: 100%; margin: 0; }
 .copyright table.credits td {
-  border: none; padding: 0.1em 0; font-size: 9pt;
-  line-height: 1.6; vertical-align: top;
+  border: none; padding: 0.06em 0; font-size: 10.5pt;
+  line-height: 1.9; vertical-align: top;
 }
 .copyright table.credits td.k {
-  box-sizing: content-box; width: 6em; padding-right: 1.2em; white-space: nowrap;
-  text-align: justify; text-align-last: justify; color: #000;
+  box-sizing: content-box; padding-right: 0.6em;
+  white-space: pre; color: #000;
 }
-.copyright table.credits td.v { padding-left: 0.15em; }
+.copyright table.credits td.v { padding-left: 0; }
 .copyright .legal {
   display: flex; justify-content: space-between;
-  font-size: 8.8pt; margin-top: 4mm; padding-top: 2.5mm;
+  font-size: 9.5pt; margin-top: 5.5mm; padding-top: 2.5mm;
   border-top: 0.5pt solid #999;
 }
 .copyright .colophon {
-  margin-top: 4mm; padding-top: 3mm; border-top: 0.5pt dashed #bbb;
-  font-size: 8.8pt; color: #333; line-height: 1.85; text-align: justify;
+  margin-top: 3mm; font-size: 7pt; color: #555; line-height: 1.5;
+  text-align: justify;
 }
 /* ---------- 目次 ---------- */
 .toc { page-break-after: always; padding-top: 6mm; }
@@ -204,6 +204,7 @@ COVER = """
 
 COPYRIGHT = """
 <div class="copyright">
+  <div class="crtitle">老实人启蒙</div>
   <div class="cip">
     <b>图书在版编目（CIP）数据</b><br>
     老实人启蒙／方洲主编．—北京：中国城市出版社，1999.6<br>
@@ -211,25 +212,24 @@ COPYRIGHT = """
     Ⅰ．老…　Ⅱ．方…　Ⅲ．个人—修养—通俗读物　Ⅳ．B825<br>
     中国版本图书馆 CIP 数据核字（99）第 22275 号
   </div>
-  <div class="crtitle">老实人启蒙</div>
   <table class="credits">
-    <tr><td class="k">主编</td><td>方洲</td></tr>
-    <tr><td class="k">课题研究</td><td>李元麾　李平收</td></tr>
-    <tr><td class="k">作者</td><td>薛凯　陆亚</td></tr>
-    <tr><td class="k">丛书</td><td>JR 人际自助丛书之六</td></tr>
-    <tr><td class="k">责任编辑</td><td>张惠平</td></tr>
-    <tr><td class="k">封面设计</td><td>李法明</td></tr>
+    <tr><td class="k">主　　　　编</td><td>方洲</td></tr>
+    <tr><td class="k">课题研究　　</td><td>李元麾　李平收</td></tr>
+    <tr><td class="k">作　　　　者</td><td>薛凯　陆亚</td></tr>
+    <tr><td class="k">丛　　　　书</td><td>JR 人际自助丛书之六</td></tr>
+    <tr><td class="k">责任　编辑　</td><td>张惠平</td></tr>
+    <tr><td class="k">封面　设计　</td><td>李法明</td></tr>
     <tr><td class="k">责任设计编辑</td><td>张建军</td></tr>
-    <tr><td class="k">版式设计</td><td>关惠娟</td></tr>
-    <tr><td class="k">出版发行</td><td>中国城市出版社</td></tr>
-    <tr><td class="k">地址</td><td>北京市朝阳区和平里西街 21 号　邮编 100013</td></tr>
-    <tr><td class="k">电话</td><td>64235833　64281366　传真 64238264</td></tr>
-    <tr><td class="k">经销</td><td>新华书店</td></tr>
-    <tr><td class="k">印刷</td><td>北京媛明印刷厂</td></tr>
-    <tr><td class="k">版次</td><td>1999 年 6 月第 1 版　1999 年 8 月第 2 次印刷</td></tr>
-    <tr><td class="k">印数</td><td>11001—15000 册　定价 17.80 元</td></tr>
-    <tr><td class="k">字数</td><td>268 千字　开本 850×1168 毫米 1/32　印张 12</td></tr>
-    <tr><td class="k">书号</td><td>ISBN 7-5074-1128-1</td></tr>
+    <tr><td class="k">版式　设计　</td><td>关惠娟</td></tr>
+    <tr><td class="k">出版　发行　</td><td>中国城市出版社</td></tr>
+    <tr><td class="k">地　　　　址</td><td>北京市朝阳区和平里西街 21 号　邮编 100013</td></tr>
+    <tr><td class="k">电　　　　话</td><td>64235833　64281366　传真 64238264</td></tr>
+    <tr><td class="k">经　　　　销</td><td>新华书店</td></tr>
+    <tr><td class="k">印　　　　刷</td><td>北京媛明印刷厂</td></tr>
+    <tr><td class="k">版　　　　次</td><td>1999 年 6 月第 1 版　1999 年 8 月第 2 次印刷</td></tr>
+    <tr><td class="k">印　　　　数</td><td>11001—15000 册　定价 17.80 元</td></tr>
+    <tr><td class="k">字　　　　数</td><td>268 千字　开本 850×1168 毫米 1/32　印张 12</td></tr>
+    <tr><td class="k">书　　　　号</td><td>ISBN 7-5074-1128-1</td></tr>
   </table>
   <div class="legal">
     <span>版权所有，翻印必究</span><span>如有质量问题，本社负责退换</span>
