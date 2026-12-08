@@ -49,8 +49,10 @@ PARTS = [
 APPENDIX = ("errata", "附录　整理勘误")
 
 # 章末只剩一两行、独占一页的章，轻微压缩行距把尾巴收回上一页。
-# 视觉上 1.665 与全书 1.68 的差别不可辨，但每页可多容半行，全章累计足够。
-TIGHT = {"ch11"}
+# 视觉上 1.64 与全书 1.68 的差别不可辨，但每页可多容半行，全章累计足够。
+# 11pt 后重新实测：ch04 末页原只剩两行，压到 1.64 后整章由 31 页收到 30 页、
+# 末页 14 行；ch11 末页 31 行本就占满，不再需要。此值随字号走，改字号必须重测。
+TIGHT = {"ch04"}
 
 EXTS = ["attr_list", "md_in_html", "tables", "admonition", "toc"]
 
@@ -61,7 +63,7 @@ CSS = """
 * { box-sizing: border-box; }
 body {
   font-family: "FangSong", "STFangsong", "仿宋", serif;
-  font-size: 10.5pt; line-height: 1.68; color: #000; margin: 0;
+  font-size: 11pt; line-height: 1.68; color: #000; margin: 0;
   text-align: justify; text-justify: inter-ideograph;
 }
 /* ---------- 封面 ---------- */
@@ -92,13 +94,13 @@ body {
   letter-spacing: 2pt; margin: 0 0 5mm;
 }
 .copyright .cip {
-  font-size: 7.4pt; line-height: 1.6; color: #555;
+  font-size: 9pt; line-height: 1.7; color: #555;
   margin-bottom: 5mm; padding-bottom: 1.5mm; border-bottom: 0.4pt solid #ccc;
 }
 .copyright table.credits { border: none; width: 100%; margin: 0; }
 .copyright table.credits td {
-  border: none; padding: 0.06em 0; font-size: 10.5pt;
-  line-height: 1.9; vertical-align: top;
+  border: none; padding: 0.06em 0; font-size: 10pt;
+  line-height: 1.6; vertical-align: top;
 }
 .copyright table.credits td.k {
   box-sizing: content-box; padding-right: 0.6em;
@@ -107,11 +109,11 @@ body {
 .copyright table.credits td.v { padding-left: 0; }
 .copyright .legal {
   display: flex; justify-content: space-between;
-  font-size: 9.5pt; margin-top: 5.5mm; padding-top: 2.5mm;
+  font-size: 9pt; margin-top: 5.5mm; padding-top: 2.5mm;
   border-top: 0.5pt solid #999;
 }
 .copyright .colophon {
-  margin-top: 3mm; font-size: 7pt; color: #555; line-height: 1.5;
+  margin-top: 3mm; font-size: 9pt; color: #555; line-height: 1.85;
   text-align: justify;
 }
 /* ---------- 目次 ---------- */
@@ -162,7 +164,8 @@ p { text-indent: 2em; margin: 0.28em 0; orphans: 2; widows: 2; }
    前后各断一页，块本身只占 1px，必得一张只有页脚页码的空白页。 */
 .recto-fill { break-before: page; break-after: page; page-break-before: always;
   page-break-after: always; height: 1px; }
-section.tight { line-height: 1.665; }
+/* 章末孤页的对策：给该章套 section.tight，行距略收（值见 TIGHT 注释）。 */
+section.tight { line-height: 1.64; }
 blockquote {
   margin: 1em 0 1.2em; padding: 0.6em 1em 0.6em 1.1em;
   border-left: 2.5pt solid #8a6a4f; background: #faf7f4;
@@ -173,10 +176,12 @@ blockquote {
   break-inside: avoid; page-break-inside: avoid;
 }
 blockquote p { text-indent: 0; margin: 0.2em 0; }
-.booklist { padding-left: 2em; line-height: 1.95; margin: 0.15em 0 0.5em; }
+/* 书单与署名块只在序言出现。正文改 11pt 后序言多出一行落到次页（只剩「JR 人才
+   调查中心」一行），收紧这两处把署名收回一页；正文行距仍 1.68，未动。 */
+.booklist { padding-left: 2em; line-height: 1.55; margin: 0.15em 0 0.5em; }
 .booklist p { text-indent: 0; margin: 0; }
-.signature { text-align: right; margin: 2.2em 1.4em 0 0; }
-.signature p { text-indent: 0; margin: 0.1em 0; line-height: 1.9; }
+.signature { text-align: right; margin: 1em 1.4em 0 0; }
+.signature p { text-indent: 0; margin: 0.1em 0; line-height: 1.5; }
 .appendix table { table-layout: fixed; }
 .appendix th, .appendix td { word-break: break-all; }
 table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 0.9em 0; }
